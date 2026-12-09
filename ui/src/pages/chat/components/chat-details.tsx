@@ -79,7 +79,7 @@ export type ChatDetailsViewProps = {
   externalTrigger?: boolean;
   triggerContent?: Element;
 };
-export type ChatDetails = { open(source: HTMLElement): void; close(): void };
+export type ChatDetails = { open(source: HTMLElement): void; close(): void; focusTrigger(): void };
 let nextId = 0;
 
 /** Pane-local adaptive presentation. Data and mutations remain with the pane. */
@@ -502,7 +502,12 @@ export function ChatDetails(props: ChatDetailsViewProps) {
   });
   createResizeObserver(resizeTargets, (entries) => reposition(entries));
   onSettled(() => {
-    props.setRef({ open: openFrom, close: () => close(true) });
+    props.setRef({
+      open: openFrom,
+      close: () => close(true),
+      focusTrigger: () =>
+        focusSource(props.mobile, props.externalTrigger ?? false)?.focus({ preventScroll: true }),
+    });
     const pane = layoutElements()?.pane;
     const stopLayout = observeChatDetailsDestination(
       pane && desktop() ? pane : undefined,
