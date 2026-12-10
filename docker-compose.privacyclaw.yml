@@ -1,0 +1,57 @@
+services:
+  phoenix:
+    image: arizephoenix/phoenix:latest
+    environment:
+      PHOENIX_WORKING_DIR: /mnt/data
+      PHOENIX_ENABLE_AUTH: ${PHOENIX_ENABLE_AUTH:-false}
+    volumes:
+      - phoenix-data:/mnt/data
+    ports:
+      - "127.0.0.1:${PHOENIX_PORT:-6006}:6006"
+    restart: unless-stopped
+
+  pii-sidecar:
+    build:
+      context: ./services/pii-sidecar
+    environment:
+      PII_DATA_DIR: /data
+      PII_VAULT_SECRET: ${PII_VAULT_SECRET:-privacyclaw-dev-secret}
+      PHOENIX_COLLECTOR_ENDPOINT: http://phoenix:6006/v1/traces
+      OTEL_SERVICE_NAME: privacyclaw-pii-sidecar
+    volumes:
+      - pii-rules-data:/data
+    ports:
+      - "127.0.0.1:${PII_SIDECAR_PORT:-8000}:8000"
+    depends_on:
+      - phoenix
+    restart: unless-stopped
+
+  openclaw-gateway:
+    image: ${OPENCLAW_IMAGE:-openclaw/openclaw:latest}
+    environment:
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://phoenix:6006/v1/traces
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      OTEL_SERVICE_NAME: openclaw-gateway
+      PII_SIDECAR_URL: http://pii-sidecar:8000
+      PII_VAULT_SECRET: ${PII_VAULT_SECRET:-privacyclaw-dev-secret}
+    volumes:
+      - ./plugins/privacyclaw-pii:/home/node/plugins/privacyclaw-pii:ro
+    depends_on:
+      pii-sidecar:
+        condition: service_healthy
+      phoenix:
+        condition: service_started
+
+  openclaw-cli:
+    image: ${OPENCLAW_IMAGE:-openclaw/openclaw:latest}
+    environment:
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT: http://phoenix:6006/v1/traces
+      OTEL_EXPORTER_OTLP_PROTOCOL: http/protobuf
+      PII_SIDECAR_URL: http://pii-sidecar:8000
+      PII_VAULT_SECRET: ${PII_VAULT_SECRET:-privacyclaw-dev-secret}
+    volumes:
+      - ./plugins/privacyclaw-pii:/home/node/plugins/privacyclaw-pii:ro
+
+volumes:
+  phoenix-data:
+  pii-rules-data:

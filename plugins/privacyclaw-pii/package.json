@@ -1,0 +1,10 @@
+{
+  "name": "privacyclaw-pii",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fail-closed PII, custom org rule, and multi-document redaction plugin backed by PrivacyClaw Python sidecar",
+  "type": "module",
+  "openclaw": {
+    "extensions": ["./index.ts"]
+  }
+}

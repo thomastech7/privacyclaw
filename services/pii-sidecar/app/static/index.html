@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>PrivacyClaw — Rule Studio &amp; Un-redact Vault</title>
+  <style>
+    :root {
+      --bg: #0b101b;
+      --panel: #131b2e;
+      --panel-2: #19243d;
+      --border: #263454;
+      --text: #e6ecf8;
+      --muted: #93a4c7;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --purple: #8b5cf6;
+      --cyan: #06b6d4;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand h1 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+    .brand span { color: var(--muted); font-size: 0.85rem; }
+    .status-pills { display: flex; gap: 8px; flex-wrap: wrap; }
+    .pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .pill.ok { color: var(--green); border-color: rgba(16,185,129,0.4); }
+    nav.tabs {
+      display: flex;
+      gap: 4px;
+      padding: 10px 24px 0;
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      flex-wrap: wrap;
+    }
+    nav.tabs button {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 10px 16px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border-bottom: 2px solid transparent;
+    }
+    nav.tabs button.active {
+      color: var(--text);
+      border-bottom-color: var(--accent);
+    }
+    main { max-width: 1240px; margin: 24px auto; padding: 0 20px 48px; }
+    .tab-pane { display: none; }
+    .tab-pane.active { display: block; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 18px;
+      margin-bottom: 18px;
+    }
+    .card h2 { margin: 0 0 12px; font-size: 1rem; }
+    .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .split { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
+    label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 4px; font-weight: 600; }
+    input[type="text"], input[type="number"], select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.88rem;
+      font-family: inherit;
+    }
+    textarea.mono, input.mono { font-family: var(--mono); font-size: 0.82rem; }
+    textarea { min-height: 140px; resize: vertical; }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 14px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .btn.secondary { background: var(--panel-2); border: 1px solid var(--border); color: var(--text); }
+    .btn.danger { background: rgba(239,68,68,0.16); border: 1px solid rgba(239,68,68,0.45); color: #fca5a5; }
+    .btn.sm { padding: 4px 9px; font-size: 0.78rem; }
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    th { color: var(--muted); font-size: 0.76rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      font-family: var(--mono);
+    }
+    .b-tokenize { background: rgba(6,182,212,0.18); color: #67e8f9; }
+    .b-mask { background: rgba(245,158,11,0.18); color: #fcd34d; }
+    .b-hash { background: rgba(139,92,246,0.2); color: #c4b5fd; }
+    .b-redact { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+    .b-block { background: rgba(239,68,68,0.2); color: #fca5a5; }
+    .b-yes { background: rgba(16,185,129,0.18); color: #6ee7b7; }
+    .b-no { background: rgba(148,163,184,0.14); color: var(--muted); }
+    .toast {
+      position: fixed;
+      right: 20px;
+      bottom: 20px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      display: none;
+      z-index: 50;
+      max-width: 420px;
+    }
+    .toast.err { border-color: var(--red); color: #fecaca; }
+    .toast.ok { border-color: var(--green); color: #a7f3d0; }
+    .checks { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+    .checks label { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; color: var(--text); margin: 0; }
+    pre.output {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px;
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 120px;
+      margin: 0;
+    }
+    .muted { color: var(--muted); font-size: 0.82rem; }
+  </style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <h1>PrivacyClaw Rule Studio</h1>
+    <span>Custom PII Wrap/Unwrap Engine &amp; Multi-Document Redactor</span>
+  </div>
+  <div class="status-pills">
+    <span id="pill-health" class="pill">Connecting...</span>
+    <span id="pill-rules" class="pill">0 rules</span>
+    <span id="pill-vault" class="pill">0 vault tokens</span>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" data-tab="rules">1. Rules Builder</button>
+  <button data-tab="json">2. JSON Pre-feed</button>
+  <button data-tab="playground">3. Live Test &amp; Documents</button>
+  <button data-tab="unredact">4. Un-redact &amp; Vault</button>
+</nav>
+
+<main>
+  <section id="tab-rules" class="tab-pane active">
+    <div class="card">
+      <h2>Active Organization &amp; PII Rules</h2>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>On</th>
+              <th>Rule ID &amp; Name</th>
+              <th>Category</th>
+              <th>Detector</th>
+              <th>Strategy</th>
+              <th>Auto-Unwrap</th>
+              <th>Priority</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody id="rules-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2 id="form-title">Add / Update Custom Rule</h2>
+      <form id="rule-form">
+        <div class="row">
+          <div>
+            <label for="f-id">Rule ID (A-Z, 0-9, _)</label>
+            <input id="f-id" class="mono" type="text" placeholder="ORG_CONTRACT_ID" required />
+          </div>
+          <div>
+            <label for="f-name">Display Name</label>
+            <input id="f-name" type="text" placeholder="Organization Contract ID" required />
+          </div>
+          <div>
+            <label for="f-category">Category</label>
+            <select id="f-category">
+              <option value="org_custom">org_custom</option>
+              <option value="pii">pii</option>
+              <option value="secret">secret</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-priority">Priority (higher wins overlaps)</label>
+            <input id="f-priority" type="number" min="0" max="1000" value="110" />
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px;">
+          <div>
+            <label for="f-detector">Detector Type</label>
+            <select id="f-detector">
+              <option value="regex">regex</option>
+              <option value="keyword_list">keyword_list</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-strategy">Strategy</label>
+            <select id="f-strategy">
+              <option value="tokenize">tokenize (wrap + reversible vault)</option>
+              <option value="mask">mask (one-way ****1234)</option>
+              <option value="hash">hash (one-way pseudonymous)</option>
+              <option value="redact">redact (one-way [[REDACTED:...]])</option>
+              <option value="block">block (hard-stop request)</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-canonicalize">Canonicalize (for consistent tokens)</label>
+            <select id="f-canonicalize">
+              <option value="none">none</option>
+              <option value="lowercase">lowercase</option>
+              <option value="uppercase">uppercase</option>
+              <option value="strip_formatting">strip_formatting</option>
+            </select>
+          </div>
+          <div>
+            <label for="f-validator">Validator</label>
+            <select id="f-validator">
+              <option value="none">none</option>
+              <option value="luhn">luhn (credit cards)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="row" style="margin-top:12px;">
+          <div id="pattern-wrap" style="grid-column: span 2;">
+            <label for="f-pattern">Regex Pattern (or comma-separated keywords when keyword_list)</label>
+            <input id="f-pattern" class="mono" type="text" placeholder="\bCTR-[0-9]{6}\b" />
+          </div>
+          <div>
+            <label for="f-group">Capture Group (0 = full match)</label>
+            <input id="f-group" type="number" min="0" max="10" value="0" />
+          </div>
+          <div>
+            <label>Options</label>
+            <div class="checks" style="padding-top:4px;">
+              <label><input id="f-case" type="checkbox" /> Case-sensitive</label>
+              <label><input id="f-unwrap" type="checkbox" checked /> Allow auto-unwrap</label>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:12px;">
+          <label>Applies To Stages</label>
+          <div class="checks" id="f-stages">
+            <label><input type="checkbox" value="input" checked /> input</label>
+            <label><input type="checkbox" value="model_request" checked /> model_request</label>
+            <label><input type="checkbox" value="tool_call" checked /> tool_call</label>
+            <label><input type="checkbox" value="document" checked /> document</label>
+            <label><input type="checkbox" value="output" checked /> output</label>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button type="submit" class="btn">Save Rule</button>
+          <button type="button" id="btn-clear-form" class="btn secondary">Clear Form</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <section id="tab-json" class="tab-pane">
+    <div class="card">
+      <h2>JSON Pre-feed Ruleset</h2>
+      <p class="muted">Paste or upload a complete <code>rules.json</code> pre-feed for your organization. Saved atomically and enforced immediately by OpenClaw hooks.</p>
+      <textarea id="json-editor" class="mono" style="min-height:420px;"></textarea>
+      <div class="toolbar">
+        <button id="btn-json-save" class="btn">Validate &amp; Save JSON</button>
+        <label class="btn secondary" style="margin:0;cursor:pointer;">
+          Upload .json Pre-feed
+          <input id="json-file-input" type="file" accept=".json,application/json" style="display:none;" />
+        </label>
+        <button id="btn-json-download" class="btn secondary">Download JSON</button>
+        <button id="btn-json-reset" class="btn danger">Reset to Defaults</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-playground" class="tab-pane">
+    <div class="split">
+      <div class="card">
+        <h2>Test Prompt / Text Redaction</h2>
+        <label for="test-stage">Stage</label>
+        <select id="test-stage" style="margin-bottom:10px;">
+          <option value="model_request">model_request</option>
+          <option value="input">input</option>
+          <option value="tool_call">tool_call</option>
+          <option value="document">document</option>
+          <option value="output">output</option>
+        </select>
+        <label for="test-input">Input Text</label>
+        <textarea id="test-input" placeholder="Paste sample email, EMP-10421, Project Apollo, credit card, etc.">Employee EMP-10421 (Alice@Acme.com) on Project Apollo has salary: $185,000.</textarea>
+        <div class="toolbar">
+          <button id="btn-test-text" class="btn">Run Redaction</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Test PDF, Word (.docx), Excel (.xlsx/.xls/.ods), or CSV</h2>
+        <p class="muted">Extracts text and spreadsheet tables, then applies all active rules.</p>
+        <input id="doc-file-input" type="file" accept=".pdf,.docx,.xlsx,.xlsm,.xls,.ods,.csv,.tsv,.txt,.md" />
+        <div class="toolbar">
+          <button id="btn-test-doc" class="btn">Extract &amp; Redact Document</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Redacted / Wrapped Output</h2>
+      <div id="test-badges" class="toolbar" style="margin-top:0;margin-bottom:10px;"></div>
+      <pre id="test-output" class="output"></pre>
+      <div class="toolbar">
+        <button id="btn-send-to-unredact" class="btn secondary">Send Output to Un-redact Tab</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-unredact" class="tab-pane">
+    <div class="card">
+      <h2>Un-redact / Restore Vault Tokens</h2>
+      <p class="muted">Paste any tokenized AI output containing <code>[[PII:RULE_ID:hex]]</code> placeholders to restore original values stored in the encrypted Vault.</p>
+      <textarea id="unredact-input" class="mono" placeholder="Paste text containing [[PII:EMAIL:...]] tokens"></textarea>
+      <div class="toolbar">
+        <label style="display:inline-flex;align-items:center;gap:6px;margin:0;color:var(--text);">
+          <input id="unredact-auto-only" type="checkbox" />
+          Only auto-unwrap-eligible rules (simulate Mode A reply filter)
+        </label>
+        <button id="btn-unredact-run" class="btn">Un-redact Text</button>
+      </div>
+      <div style="margin-top:14px;">
+        <label>Restored Output (<span id="unredact-count">0</span> tokens restored)</label>
+        <pre id="unredact-output" class="output"></pre>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Vault Management</h2>
+      <p id="vault-stats-text" class="muted">Loading vault statistics...</p>
+      <div class="toolbar">
+        <button id="btn-vault-refresh" class="btn secondary">Refresh Stats</button>
+        <button id="btn-vault-purge-expired" class="btn secondary">Purge Expired Tokens</button>
+        <button id="btn-vault-purge-all" class="btn danger">Purge All Vault Tokens</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+let currentRuleset = { version: 1, vault_ttl_seconds: 604800, rules: [] };
+
+function showToast(msg, isError = false) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.className = "toast " + (isError ? "err" : "ok");
+  el.style.display = "block";
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 3600);
+}
+
+async function apiJson(url, opts = {}) {
+  const res = await fetch(url, opts);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(body.detail ? JSON.stringify(body.detail) : `HTTP ${res.status}`);
+  }
+  return body;
+}
+
+function escapeHtml(str) {
+  return String(str)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function renderRules() {
+  const tbody = document.getElementById("rules-tbody");
+  tbody.innerHTML = "";
+  for (const rule of currentRuleset.rules) {
+    const tr = document.createElement("tr");
+    const detectorDesc = rule.detector_type === "keyword_list"
+      ? `${rule.keywords.length} keywords`
+      : escapeHtml(rule.pattern || "");
+    tr.innerHTML = `
+      <td><input type="checkbox" ${rule.enabled ? "checked" : ""} data-toggle="${escapeHtml(rule.id)}" /></td>
+      <td><strong><code>${escapeHtml(rule.id)}</code></strong><br><span class="muted">${escapeHtml(rule.name)}</span></td>
+      <td>${escapeHtml(rule.category)}</td>
+      <td><code>${escapeHtml(rule.detector_type)}</code><br><span class="muted">${detectorDesc.slice(0, 48)}</span></td>
+      <td><span class="badge b-${escapeHtml(rule.strategy)}">${escapeHtml(rule.strategy)}</span></td>
+      <td><span class="badge ${rule.allow_auto_unwrap ? "b-yes" : "b-no"}">${rule.allow_auto_unwrap ? "yes" : "no"}</span></td>
+      <td>${rule.priority}</td>
+      <td>
+        <button class="btn secondary sm" data-edit="${escapeHtml(rule.id)}">Edit</button>
+        <button class="btn danger sm" data-del="${escapeHtml(rule.id)}">Delete</button>
+      </td>
+    `;
+    tbody.appendChild(tr);
+  }
+  document.getElementById("json-editor").value = JSON.stringify(currentRuleset, null, 2);
+}
+
+async function refreshAll() {
+  try {
+    const [health, ruleset, vault] = await Promise.all([
+      apiJson("/health"),
+      apiJson("/api/rules"),
+      apiJson("/api/vault/stats"),
+    ]);
+    currentRuleset = ruleset;
+    renderRules();
+    const ph = document.getElementById("pill-health");
+    ph.textContent = "Sidecar OK";
+    ph.className = "pill ok";
+    document.getElementById("pill-rules").textContent = `${health.enabled_rules_count}/${health.rules_count} rules active`;
+    document.getElementById("pill-vault").textContent = `${vault.active_tokens} vault tokens`;
+    document.getElementById("vault-stats-text").textContent =
+      `Active tokens: ${vault.active_tokens} | Expired: ${vault.expired_tokens} | Total stored: ${vault.total_tokens}`;
+  } catch (err) {
+    document.getElementById("pill-health").textContent = "Disconnected";
+    showToast(err.message, true);
+  }
+}
+
+async function saveRuleset(nextRuleset, msg = "Rules saved") {
+  currentRuleset = await apiJson("/api/rules", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(nextRuleset),
+  });
+  showToast(msg);
+  await refreshAll();
+}
+
+document.querySelectorAll("nav.tabs button").forEach((btn) => {
+  btn.addEventListener("click", () => {
+    document.querySelectorAll("nav.tabs button").forEach((b) => b.classList.remove("active"));
+    document.querySelectorAll(".tab-pane").forEach((p) => p.classList.remove("active"));
+    btn.classList.add("active");
+    document.getElementById("tab-" + btn.dataset.tab).classList.add("active");
+  });
+});
+
+document.getElementById("rules-tbody").addEventListener("change", async (e) => {
+  const id = e.target.dataset.toggle;
+  if (!id) return;
+  const next = structuredClone(currentRuleset);
+  const target = next.rules.find((r) => r.id === id);
+  if (target) {
+    target.enabled = e.target.checked;
+    try { await saveRuleset(next, `${id} ${target.enabled ? "enabled" : "disabled"}`); }
+    catch (err) { showToast(err.message, true); await refreshAll(); }
+  }
+});
+
+document.getElementById("rules-tbody").addEventListener("click", async (e) => {
+  const editId = e.target.dataset.edit;
+  const delId = e.target.dataset.del;
+  if (editId) {
+    const r = currentRuleset.rules.find((x) => x.id === editId);
+    if (!r) return;
+    document.getElementById("f-id").value = r.id;
+    document.getElementById("f-name").value = r.name;
+    document.getElementById("f-category").value = r.category;
+    document.getElementById("f-priority").value = r.priority;
+    document.getElementById("f-detector").value = r.detector_type;
+    document.getElementById("f-strategy").value = r.strategy;
+    document.getElementById("f-canonicalize").value = r.canonicalize || "none";
+    document.getElementById("f-validator").value = r.validator || "none";
+    document.getElementById("f-pattern").value =
+      r.detector_type === "keyword_list" ? (r.keywords || []).join(", ") : (r.pattern || "");
+    document.getElementById("f-group").value = r.capture_group || 0;
+    document.getElementById("f-case").checked = Boolean(r.case_sensitive);
+    document.getElementById("f-unwrap").checked = Boolean(r.allow_auto_unwrap);
+    document.querySelectorAll("#f-stages input").forEach((cb) => {
+      cb.checked = (r.applies_to || []).includes(cb.value);
+    });
+    document.getElementById("f-id").scrollIntoView({ behavior: "smooth" });
+  } else if (delId) {
+    const next = structuredClone(currentRuleset);
+    next.rules = next.rules.filter((x) => x.id !== delId);
+    try { await saveRuleset(next, `Deleted ${delId}`); }
+    catch (err) { showToast(err.message, true); }
+  }
+});
+
+document.getElementById("rule-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const detector = document.getElementById("f-detector").value;
+  const rawPattern = document.getElementById("f-pattern").value.trim();
+  const stages = Array.from(document.querySelectorAll("#f-stages input:checked")).map((c) => c.value);
+  const newRule = {
+    id: document.getElementById("f-id").value.trim().toUpperCase(),
+    name: document.getElementById("f-name").value.trim(),
+    category: document.getElementById("f-category").value,
+    enabled: true,
+    priority: Number(document.getElementById("f-priority").value || 100),
+    detector_type: detector,
+    pattern: detector === "regex" ? rawPattern : null,
+    keywords: detector === "keyword_list" ? rawPattern.split(",").map((s) => s.trim()).filter(Boolean) : [],
+    case_sensitive: document.getElementById("f-case").checked,
+    capture_group: Number(document.getElementById("f-group").value || 0),
+    validator: document.getElementById("f-validator").value,
+    canonicalize: document.getElementById("f-canonicalize").value,
+    strategy: document.getElementById("f-strategy").value,
+    allow_auto_unwrap: document.getElementById("f-unwrap").checked,
+    applies_to: stages,
+  };
+  const next = structuredClone(currentRuleset);
+  const idx = next.rules.findIndex((r) => r.id === newRule.id);
+  if (idx >= 0) next.rules[idx] = newRule;
+  else next.rules.unshift(newRule);
+  try { await saveRuleset(next, `Saved rule ${newRule.id}`); }
+  catch (err) { showToast(err.message, true); }
+});
+
+document.getElementById("btn-clear-form").addEventListener("click", () => {
+  document.getElementById("rule-form").reset();
+});
+
+document.getElementById("btn-json-save").addEventListener("click", async () => {
+  try {
+    const parsed = JSON.parse(document.getElementById("json-editor").value);
+    await saveRuleset(parsed, "Imported JSON pre-feed rules");
+  } catch (err) {
+    showToast(err.message, true);
+  }
+});
+
+document.getElementById("json-file-input").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  document.getElementById("json-editor").value = await file.text();
+  showToast(`Loaded ${file.name} into editor — click Validate & Save JSON to apply`);
+});
+
+document.getElementById("btn-json-download").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(currentRuleset, null, 2) + "\n"], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "privacyclaw-rules.json";
+  a.click();
+  URL.revokeObjectURL(url);
+});
+
+document.getElementById("btn-json-reset").addEventListener("click", async () => {
+  try {
+    await apiJson("/api/rules/reset", { method: "POST" });
+    showToast("Reset rules to default_rules.json");
+    await refreshAll();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+});
+
+function renderTestResult(action, outputText, matchedRules, blockedRules) {
+  const badges = document.getElementById("test-badges");
+  badges.innerHTML = "";
+  const actBadge = document.createElement("span");
+  actBadge.className = "badge " + (action === "block" ? "b-block" : "b-yes");
+  actBadge.textContent = "ACTION: " + action.toUpperCase();
+  badges.appendChild(actBadge);
+
+  for (const [rid, count] of Object.entries(matchedRules || {})) {
+    const b = document.createElement("span");
+    b.className = "badge b-tokenize";
+    b.textContent = `${rid}: ${count}`;
+    badges.appendChild(b);
+  }
+  for (const rid of blockedRules || []) {
+    const b = document.createElement("span");
+    b.className = "badge b-block";
+    b.textContent = `BLOCKED: ${rid}`;
+    badges.appendChild(b);
+  }
+  document.getElementById("test-output").textContent =
+    action === "block"
+      ? `[REQUEST BLOCKED BY POLICY: ${(blockedRules || []).join(", ")}]`
+      : outputText;
+}
+
+document.getElementById("btn-test-text").addEventListener("click", async () => {
+  try {
+    const res = await apiJson("/redact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        texts: [document.getElementById("test-input").value],
+        stage: document.getElementById("test-stage").value,
+      }),
+    });
+    renderTestResult(res.action, res.texts[0] || "", res.matched_rules, res.blocked_rules);
+    await refreshAll();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+});
+
+document.getElementById("btn-test-doc").addEventListener("click", async () => {
+  const file = document.getElementById("doc-file-input").files[0];
+  if (!file) { showToast("Choose a PDF, DOCX, XLSX, XLS, ODS, or CSV file first", true); return; }
+  const form = new FormData();
+  form.append("file", file);
+  form.append("stage", "document");
+  try {
+    const res = await apiJson("/extract-and-redact", { method: "POST", body: form });
+    renderTestResult(res.action, res.extracted_markdown, res.matched_rules, res.blocked_rules);
+    await refreshAll();
+  } catch (err) {
+    showToast(err.message, true);
+  }
+});
+
+document.getElementById("btn-send-to-unredact").addEventListener("click", () => {
+  document.getElementById("unredact-input").value = document.getElementById("test-output").textContent;
+  document.querySelector('nav.tabs button[data-tab="unredact"]').click();
+});
+
+document.getElementById("btn-unredact-run").addEventListener("click", async () => {
+  try {
+    const res = await apiJson("/unredact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        texts: [document.getElementById("unredact-input").value],
+        auto_unwrap_only: document.getElementById("unredact-auto-only").checked,
+      }),
+    });
+    document.getElementById("unredact-output").textContent = res.texts[0] || "";
+    document.getElementById("unredact-count").textContent = String(res.restored_count);
+  } catch (err) {
+    showToast(err.message, true);
+  }
+});
+
+document.getElementById("btn-vault-refresh").addEventListener("click", refreshAll);
+document.getElementById("btn-vault-purge-expired").addEventListener("click", async () => {
+  const res = await apiJson("/api/vault?expired_only=true", { method: "DELETE" });
+  showToast(`Purged ${res.deleted_tokens} expired tokens`);
+  await refreshAll();
+});
+document.getElementById("btn-vault-purge-all").addEventListener("click", async () => {
+  const res = await apiJson("/api/vault?expired_only=false", { method: "DELETE" });
+  showToast(`Purged ${res.deleted_tokens} tokens from Vault`);
+  await refreshAll();
+});
+
+refreshAll();
+</script>
+</body>
+</html>

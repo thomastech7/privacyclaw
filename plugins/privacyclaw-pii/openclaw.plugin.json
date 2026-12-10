@@ -1,0 +1,55 @@
+{
+  "id": "privacyclaw-pii",
+  "name": "PrivacyClaw PII Guardrail",
+  "description": "Enforces custom organization and PII redaction/wrap/unwrap via http://pii-sidecar:8000",
+  "categories": ["security"],
+  "activation": {
+    "onStartup": true
+  },
+  "contracts": {
+    "conversationAccess": ["read"],
+    "tools": ["read_document_redacted"]
+  },
+  "toolMetadata": {
+    "read_document_redacted": {
+      "profiles": ["coding", "assistant"],
+      "replaySafe": true,
+      "loading": "always"
+    }
+  },
+  "configSchema": {
+    "type": "object",
+    "additionalProperties": false,
+    "properties": {
+      "mode": {
+        "type": "string",
+        "enum": ["strict_redact", "transparent_wrap"],
+        "default": "strict_redact"
+      },
+      "sidecarUrl": {
+        "type": "string",
+        "default": "http://pii-sidecar:8000"
+      },
+      "timeoutMs": {
+        "type": "number",
+        "default": 8000
+      },
+      "failClosed": {
+        "type": "boolean",
+        "default": true
+      },
+      "redactOutboundReplies": {
+        "type": "boolean",
+        "default": true
+      },
+      "ruleRefreshIntervalMs": {
+        "type": "number",
+        "default": 15000
+      },
+      "injectTokenPreservationHint": {
+        "type": "boolean",
+        "default": true
+      }
+    }
+  }
+}
